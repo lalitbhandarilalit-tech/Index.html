@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Capitals Challenge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#28627a,#071b2c 70%);color:#183044}
+.card{width:min(100%,620px);background:#fff;border-radius:22px;padding:clamp(20px,5vw,32px);box-shadow:0 20px 70px #0008;position:relative;overflow:hidden}
+h1{margin:0 0 6px;color:#123b5d}
+.sub{color:#607586;margin:0 0 22px}
+.top{display:flex;justify-content:space-between;gap:12px;color:#607586;font-size:14px;margin-bottom:12px}
+.track{height:9px;background:#e6edf2;border-radius:10px;overflow:hidden;margin-bottom:24px}
+.bar{height:100%;width:0;background:#20a37a;transition:width .3s}
+#question{font-size:clamp(20px,4vw,25px);line-height:1.35;margin:0 0 18px}
+.answers{display:grid;gap:10px}
+.answer{padding:14px 16px;text-align:left;border:2px solid #dce5eb;border-radius:12px;background:#fff;font-size:16px;cursor:pointer;transition:.18s}
+.answer:hover:not(:disabled){border-color:#247ba0;transform:translateY(-1px)}
+.answer:disabled{cursor:default}
+.answer.correct{background:#d9fbe9;border-color:#0a9b5b;color:#075b38;font-weight:700}
+.answer.wrong{background:#ffe0e0;border-color:#e11d48;color:#991b1b;font-weight:700}
+#feedback{min-height:30px;margin:16px 0;font-weight:700}
+#feedback.good{color:#07834c}
+#feedback.bad{color:#c11235}
+button#next{border:0;border-radius:12px;padding:13px 20px;background:#123b5d;color:white;font-size:16px;font-weight:700;cursor:pointer}
+button#next:disabled{opacity:.4;cursor:not-allowed}
+.small{font-size:12px;color:#718096;margin-top:16px}
+#celebrate{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti{position:absolute;top:-20px;width:10px;height:17px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(720px) rotate(900deg);opacity:0}}
+.pulse{animation:pulse .45s ease 2}
+@keyframes pulse{50%{filter:drop-shadow(0 0 14px #18b86b);transform:scale(1.015)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+<div id="celebrate"></div>
+<h1>🌍 World Capitals: Expert Mode</h1>
+<p class="sub">10 tougher questions. New countries every round.</p>
+<div class="top">
+<span id="progress">Question 1 of 10</span>
+<span id="score">Score: 0</span>
+</div>
+<div class="track"><div class="bar" id="bar"></div></div>
+<h2 id="question">Loading…</h2>
+<div class="answers" id="answers"></div>
+<p id="feedback" aria-live="polite"></p>
+<button id="next" disabled>Next question →</button>
+<p class="small">Your question history is saved on this device. Refreshing won't bring back questions you've already seen until the full question bank has been used.</p>
+</main>
+
+<script>
+const bank = [
+["What is the capital of Bhutan?","Thimphu",["Paro","Punakha","Phuentsholing"]],
+["What is the capital of Kyrgyzstan?","Bishkek",["Osh","Dushanbe","Tashkent"]],
+["What is the capital of Madagascar?","Antananarivo",["Toamasina","Mahajanga","Fianarantsoa"]],
+["What is the capital of Suriname?","Paramaribo",["Georgetown","Cayenne","Belmopan"]],
+["What is the capital of Moldova?","Chișinău",["Tiraspol","Iași","Odesa"]],
+["What is the capital of Eritrea?","Asmara",["Massawa","Gondar","Djibouti"]],
+["What is the capital of Laos?","Vientiane",["Luang Prabang","Pakse","Savannakhet"]],
+["What is the capital of Brunei?","Bandar Seri Begawan",["Kuala Belait","Miri","Kota Kinabalu"]],
+["What is the capital of Slovenia?","Ljubljana",["Maribor","Zagreb","Bratislava"]],
+["What is the capital of Montenegro?","Podgorica",["Kotor","Cetinje","Tirana"]],
+["What is the capital of Burkina Faso?","Ouagadougou",["Bamako","Niamey","Bobo-Dioulasso"]],
+["What is the capital of Malawi?","Lilongwe",["Blantyre","Lusaka","Harare"]],
+["What is the capital of Mauritania?","Nouakchott",["Nouadhibou","Dakar","Banjul"]],
+["What is the capital of Tajikistan?","Dushanbe",["Bishkek","Samarkand","Ashgabat"]],
+["What is the capital of Timor-Leste?","Dili",["Baucau","Kupang","Jayapura"]],
+["What is the capital of Guyana?","Georgetown",["Paramaribo","Cayenne","Port of Spain"]],
+["What is the capital of Comoros?","Moroni",["Mutsamudu","Mamoudzou","Victoria"]],
+["What is the capital of Gabon?","Libreville",["Port-Gentil","Malabo","Brazzaville"]],
+["What is the capital of Armenia?","Yerevan",["Gyumri","Tbilisi","Baku"]],
+["What is the capital of Georgia?","Tbilisi",["Batumi","Yerevan","Baku"]],
+["What is the capital of Senegal?","Dakar",["Saint-Louis","Bamako","Conakry"]],
+["What is the capital of Namibia?","Windhoek",["Swakopmund","Gaborone","Lusaka"]],
+["What is the capital of Albania?","Tirana",["Pristina","Skopje","Podgorica"]],
+["What is the capital of Mongolia?","Ulaanbaatar",["Erdenet","Darkhan","Astana"]],
+["What is the capital of Qatar?","Doha",["Al Rayyan","Manama","Kuwait City"]],
+["What is the capital of Belize?","Belmopan",["Belize City","San Ignacio","Chetumal"]],
+["What is the capital of Sierra Leone?","Freetown",["Bo","Monrovia","Conakry"]],
+["What is the capital of Latvia?","Riga",["Vilnius","Tallinn","Kaunas"]],
+["What is the capital of Botswana?","Gaborone",["Francistown","Windhoek","Lusaka"]],
+["What is the capital of Oman?","Muscat",["Salalah","Sohar","Manama"]],
+["What is the capital of Kosovo?","Pristina",["Prizren","Skopje","Tirana"]],
+["What is the capital of Nicaragua?","Managua",["León","San José","Tegucigalpa"]],
+["What is the capital of Fiji?","Suva",["Nadi","Lautoka","Apia"]],
+["What is the capital of Cyprus?","Nicosia",["Limassol","Larnaca","Paphos"]],
+["What is the capital of Eswatini?","Mbabane",["Manzini","Lobamba","Maputo"]],
+["What is the capital of Mozambique?","Maputo",["Beira","Nampula","Harare"]],
+["What is the capital of Paraguay?","Asunción",["Ciudad del Este","Montevideo","La Paz"]],
+["What is the capital of Haiti?","Port-au-Prince",["Cap-Haïtien","Santo Domingo","Kingston"]],
+["What is the capital of North Macedonia?","Skopje",["Ohrid","Pristina","Sofia"]],
+["What is the capital of Togo?","Lomé",["Kara","Accra","Cotonou"]],
+["What is the capital of Vanuatu?","Port Vila",["Luganville","Suva","Honiara"]]
+];
+
+const HISTORY="capitalQuizSeen_v2";
+let seen=new Set(JSON.parse(localStorage.getItem(HISTORY)||"[]"));
+let round=[],index=0,score=0,locked=false;
+
+const $=id=>document.getElementById(id);
+
+function shuffle(a){
+ return [...a].sort(()=>Math.random()-.5);
+}
+
+function startRound(){
+ let unseen=bank.map((q,i)=>i).filter(i=>!seen.has(i));
+
+ if(unseen.length<10){
+  seen.clear();
+  unseen=bank.map((q,i)=>i);
+  localStorage.removeItem(HISTORY);
+  alert("Amazing — you've explored the whole question bank! Your question history has now reset for a fresh challenge.");
+ }
+
+ round=shuffle(unseen).slice(0,10);
+ index=0;
+ score=0;
+ showQuestion();
+}
+
+function showQuestion(){
+ locked=false;
+ const q=bank[round[index]];
+
+ seen.add(round[index]);
+ localStorage.setItem(HISTORY,JSON.stringify([...seen]));
+
+ $("progress").textContent=`Question ${index+1} of 10`;
+ $("score").textContent=`Score: ${score}`;
+ $("bar").style.width=`${index*10}%`;
+ $("question").textContent=q[0];
+ $("feedback").textContent="";
+ $("feedback").className="";
+ $("next").disabled=true;
+ $("next").textContent=index===9?"See my result →":"Next question →";
+
+ const options=shuffle([q[1],...q[2]]);
+ $("answers").innerHTML="";
+
+ options.forEach(answer=>{
+  const b=document.createElement("button");
+  b.className="answer";
+  b.textContent=answer;
+  b.onclick=()=>choose(b,answer,q[1]);
+  $("answers").appendChild(b);
+ });
+}
+
+function celebrate(){
+ const area=$("celebrate");
+ area.innerHTML="";
+
+ for(let i=0;i<90;i++){
+  const bit=document.createElement("i");
+  bit.className="confetti";
+  bit.style.left=Math.random()*100+"%";
+  bit.style.background=`hsl(${Math.random()*360},90%,55%)`;
+  bit.style.animationDelay=Math.random()*.55+"s";
+  bit.style.transform=`rotate(${Math.random()*360}deg)`;
+  area.appendChild(bit);
+ }
+
+ $("card").classList.remove("pulse");
+ void $("card").offsetWidth;
+ $("card").classList.add("pulse");
+
+ try{
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  [523,659,784,1047].forEach((f,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.connect(g);
+   g.connect(ctx.destination);
+   o.frequency.value=f;
+   g.gain.setValueAtTime(.0001,ctx.currentTime+i*.12);
+   g.gain.exponentialRampToValueAtTime(.22,ctx.currentTime+i*.12+.03);
+   g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.12+.24);
+   o.start(ctx.currentTime+i*.12);
+   o.stop(ctx.currentTime+i*.12+.25);
+  });
+ }catch(e){}
+
+ setTimeout(()=>area.innerHTML="",2600);
+}
+
+function choose(btn,answer,correct){
+ if(locked)return;
+ locked=true;
+
+ [...$("answers").children].forEach(b=>{
+  b.disabled=true;
+  if(b.textContent===correct)b.classList.add("correct");
+ });
+
+ if(answer===correct){
+  score++;
+  btn.classList.add("correct");
+  $("feedback").textContent="🎉 CORRECT! Absolutely nailed it! 🎉";
+  $("feedback").className="good";
+  celebrate();
+ }else{
+  btn.classList.add("wrong");
+  $("feedback").textContent=`❌ Not quite! The correct answer is ${correct}.`;
+  $("feedback").className="bad";
+ }
+
+ $("score").textContent=`Score: ${score}`;
+ $("bar").style.width=`${(index+1)*10}%`;
+ $("next").disabled=false;
+}
+
+$("next").onclick=()=>{
+ if(!locked)return;
+ if(index<9){
+  index++;
+  showQuestion();
+ }else{
+  finish();
+ }
+};
+
+function finish(){
+ $("progress").textContent="Challenge complete";
+ $("question").textContent=`You scored ${score} out of 10!`;
+ $("answers").innerHTML="";
+ $("feedback").className=score>=8?"good":"bad";
+
+ $("feedback").textContent=
+  score===10?"🏆 PERFECT SCORE! You're a capital-city legend!":
+  score>=8?"🌟 Excellent geography skills!":
+  score>=5?"👏 Good effort — ready for a rematch?":
+  "🧭 Keep exploring. You'll get there!";
+
+ $("bar").style.width="100%";
+ $("next").disabled=false;
+ $("next").textContent="Play another fresh round ↻";
+
+ $("next").onclick=()=>{
+  $("next").onclick=null;
+  startRound();
+ };
+
+ if(score>=8)celebrate();
+}
+
+startRound();
+</script>
+</body>
+</html>
